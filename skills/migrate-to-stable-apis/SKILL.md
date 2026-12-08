@@ -173,6 +173,26 @@ Rules:
 
 **Keep the library namespace the same.** `STABLE_TORCH_LIBRARY(<lib_namespace>, m)` uses exactly the namespace the legacy `TORCH_LIBRARY(<lib_namespace>, m)` used — do NOT add a `_stable` suffix. Both `.so`'s register into the same `torch.ops.<lib_namespace>` namespace; the dispatcher accepts this because each file (and therefore each op) is compiled into only one `.so` at a time. Python callers continue to use `torch.ops.<lib_namespace>.<op>(...)` unchanged throughout the migration.
 
+#### Match `SymInt` schema slots when targeting PyTorch 2.16+
+
+When `TORCH_TARGET_VERSION` is 2.16 or later, every `SymInt` argument or return in the schema of a kernel registered with `TORCH_BOX` must use `torch::stable::SymInt`, not `int64_t`. This applies even to concrete values and to elements of lists and optionals (`SymInt[]` and `SymInt?`). Ordinary `int` schema slots still use `int64_t`.
+
+Keep the schema and `TORCH_BOX` registration unchanged. For example, for `m.def("my_size(SymInt size) -> SymInt")`, use:
+
+```cpp
+#include <torch/csrc/stable/symint.h>
+
+torch::stable::SymInt my_size(torch::stable::SymInt size) {
+    return size;
+}
+```
+
+If the kernel body still needs an integer, use `size.guard_int(__FILE__, __LINE__)` explicitly. This can specialize a symbolic shape and fails if the value cannot be resolved. Wrap an integer result in `torch::stable::SymInt` if the return slot is `SymInt`.
+
+`TORCH_BOX` does not check the C++ signature against the schema. An `int64_t` parameter can appear to work with inline integers but misread a heap-backed `SymInt` as an integer and leak its reference. Below target 2.16, `SymInt` schema slots keep the legacy `int64_t` mapping. If `TORCH_TARGET_VERSION` is unset, it defaults to the PyTorch build version, so rebuilding against 2.16+ headers can require this migration.
+
+See [PyTorch #205255](https://github.com/pytorch/pytorch/pull/205255) for the target-dependent encoding and migration details.
+
 ### 4. Wire up the stable build flags
 
 **Incremental mode.** In `setup.py`:

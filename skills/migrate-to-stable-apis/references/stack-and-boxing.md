@@ -56,6 +56,7 @@ These types have stable, defined conversions via `to<T>` / `from<T>`:
 | `torch::headeronly::MemoryFormat` | Bitwise copy of translated enum | `MemoryFormat` |
 | `bool` | Bitwise copy into low byte | `bool` |
 | `int64_t` | Bitwise copy | `int` |
+| `torch::stable::SymInt` (target 2.16+ boxed v2 APIs) | Owning 64-bit encoding: inline integer or a reference-counted node | `SymInt` |
 | `double` | Bitwise copy | `float` |
 | `torch::stable::Device` | Bitwise copy of index + type | `Device` |
 | `std::string` / `std::string_view` | Bitwise copy of `StringHandle` | `str` |
